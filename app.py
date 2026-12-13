@@ -1,12 +1,10 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-import cv2
-import joblib
-import numpy as np
-import pandas as pd
 import streamlit as st
-from skimage.feature import hog
+
+# Heavy third-party libraries (cv2, numpy, pandas, joblib, scikit-image, torch) are imported
+# inside the functions that use them, so the first page paints before they are loaded.
 
 ROOT = Path(__file__).resolve().parent
 MODELS, RESULTS = ROOT / "models", ROOT / "results"
@@ -43,6 +41,7 @@ def show_image(name):
 def load_model(name):
     path = MODELS / MODEL_FILES[name]
     if path.suffix == ".joblib":
+        import joblib
         return joblib.load(path)
 
     import torch
@@ -74,8 +73,11 @@ def load_model(name):
 
 
 def predict(crops, name):
+    import numpy as np
     model = load_model(name)
     if isinstance(model, dict):
+        import cv2
+        from skimage.feature import hog
         X = np.array([hog(cv2.cvtColor(c, cv2.COLOR_BGR2GRAY), orientations=9, pixels_per_cell=(16, 16),
                           cells_per_block=(2, 2), block_norm="L2-Hys") for c in crops], np.float32)
         if "scaler" in model:
@@ -98,6 +100,8 @@ def predict(crops, name):
 
 
 def extract_crop(image, poly):
+    import cv2
+    import numpy as np
     mask = np.zeros(image.shape[:2], np.uint8)
     cv2.fillPoly(mask, [poly], 255)
     x, y, w, h = cv2.boundingRect(poly)
@@ -113,16 +117,30 @@ def extract_crop(image, poly):
     return cv2.resize(square, (128, 128), interpolation=cv2.INTER_AREA)
 
 
-def read_spaces(xml_file):
+def _parse_spaces(source):
+    import numpy as np
     spaces = []
-    for space in ET.parse(xml_file).getroot().findall("space"):
+    for space in ET.parse(source).getroot().findall("space"):
         points = [[int(p.get("x")), int(p.get("y"))] for p in space.iter() if p.tag.lower() == "point"]
         if len(points) >= 3:
             spaces.append((space.get("id"), np.array(points, np.int32), space.get("occupied")))
     return spaces
 
 
+@st.cache_data(show_spinner=False)
+def _read_spaces_cached(path):
+    return _parse_spaces(path)
+
+
+def read_spaces(xml_file):
+    if isinstance(xml_file, (str, Path)):
+        return _read_spaces_cached(str(xml_file))
+    return _parse_spaces(xml_file)
+
+
 def read_image(upload):
+    import cv2
+    import numpy as np
     return cv2.imdecode(np.frombuffer(upload.getvalue(), np.uint8), cv2.IMREAD_COLOR)
 
 
@@ -137,6 +155,7 @@ def overview():
 
 
 def dataset():
+    import pandas as pd
     st.write("**PKLot**: 3 camera views (PUCPR, UFPR04, UFPR05) in sunny, cloudy and rainy weather.")
     a, b, c = st.columns(3)
     a.metric("Images", "12,416")
@@ -170,6 +189,7 @@ def comparison():
     if not path.exists():
         st.info("results/metrics.csv is missing.")
         return
+    import pandas as pd
     df = pd.read_csv(path)
     st.dataframe(df, hide_index=True)
     st.caption("KNN and SVM were tested on a balanced sample of 4,000 crops; the other models on all "
@@ -184,6 +204,9 @@ def comparison():
 
 
 def demo():
+    import cv2
+    import numpy as np
+    import pandas as pd
     available = [n for n, f in MODEL_FILES.items() if (MODELS / f).exists()]
     if not available:
         st.warning("No models found. Run the last notebook cell and copy its models folder next to app.py.")
