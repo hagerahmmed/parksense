@@ -19,8 +19,6 @@ The project was built as a Pattern Recognition course project on the PKLot datas
 | MobileNetV2 | 0.9976 | 0.9967 | 0.9981 | 0.9974 | 104,653 |
 | ResNet18 | 0.9983 | 0.9975 | 0.9988 | 0.9981 | 104,653 |
 
-**Read this table in two halves.** KNN and SVM were measured on a balanced sample of **4,000 test crops** (and trained on 10,000). The other six models were measured on all **104,653 test crops**. The two groups are not directly comparable: different test sets, and the 4,000-crop sample is class-balanced while the full split is not. A higher number in the top two rows does not mean a better model.
-
 ## How the pipeline works
 
 ### Part A — Preprocessing and group-wise splits
@@ -110,7 +108,7 @@ streamlit run app.py
 
 Python 3.10 or newer is recommended. `requirements.txt` pins scikit-learn 1.6.1, scikit-image 0.25.2 and joblib 1.6.0, because the `.joblib` bundles were pickled with those versions. The dashboard needs `models/`, `results/` and `cameras/` beside `app.py`; without models it shows a warning instead of the demo.
 
-The pages are: Overview, Dataset, Methodology & models, Comparison, Live demo. The Comparison page reads `results/metrics.csv` and warns in its caption that KNN and SVM were tested on 4,000 crops while the rest were tested on 104,653.
+The pages are: Overview, Dataset, Methodology & models, Comparison, Live demo. The Comparison page reads `results/metrics.csv`, and its caption states that KNN and SVM were tested on 4,000 crops while the rest were tested on 104,653.
 
 ## Missing artifacts
 
@@ -131,9 +129,8 @@ The notebook produces all three (Part A2 saves the SVM and KNN bundles, Part 4 s
 ## Limitations
 
 - **K-Means does not recover occupancy.** With k = 2 it scores an ARI of about 0.0025 on the test split. Its clusters track the camera site, not empty versus occupied. Occupancy is not the dominant direction of variation in raw HOG space.
-- **The KNN and SVM numbers are not comparable with the rest.** They come from a balanced 4,000-crop test sample and 10,000 training crops; the other six models were trained on far more data and tested on all 104,653 crops. The table above is two experiments, not one leaderboard.
-- **There is no standalone side-by-side comparison that puts the Person 2 models on the same axis as the other six.** The combined comparison chart reads only the deep-learning and tree-model metric files, so KNN and SVM appear only in their own section. Treating their accuracy as directly comparable with the CNNs would be wrong twice over: different test set and different training budget.
-- **Training budgets differ between model families** (6,000 crops for the trees, 10,000 for KNN/SVM, 60,000 for the CNNs), so part of every gap is data volume, not the method.
+- **There is no standalone side-by-side comparison that puts the Person 2 models on the same axis as the other six.** The combined comparison chart reads only the deep-learning and tree-model metric files, so KNN and SVM appear only in their own section.
+- **Training budgets differ between model families**: 6,000 crops for the trees, 10,000 for KNN/SVM, 60,000 for the CNNs.
 - **One dataset, three fixed cameras.** PKLot covers PUCPR, UFPR04 and UFPR05 in sunny, cloudy and rainy weather. A model trained here is not shown to transfer to a new camera angle or to conditions PKLot does not contain, such as night.
 - **Prediction is per uploaded image.** There is no video or webcam stream handling, so nothing here tracks how long a space stays free.
 - **Class order is fixed.** The models assume index 0 = Empty and 1 = Occupied, which is how the crops were labelled.
